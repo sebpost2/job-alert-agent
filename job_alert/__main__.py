@@ -148,7 +148,10 @@ async def cmd_digest() -> int:
                 await db.mark_notified(conn, [j["id"] for j in jobs_for_telegram])
     else:
         # Mandar mensaje "sin nuevos fits" igual, para que el usuario sepa que el cron corrió
-        await telegram_digest.send_digest(cfg, [])
+        sent = await telegram_digest.send_digest(cfg, [])
+    if not sent:
+        # send_digest ya logueó el error; exit != 0 para que el workflow no quede en verde.
+        return 1
     return 0
 
 

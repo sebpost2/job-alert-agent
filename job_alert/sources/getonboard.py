@@ -50,7 +50,7 @@ def _normalize(item: dict[str, Any]) -> dict[str, Any] | None:
             else None
         )
 
-        url = item.get("links", {}).get("public_url")
+        url = (item.get("links") or {}).get("public_url")
         title = (attrs.get("title") or "").strip()
         if not url or not title:
             return None
@@ -64,7 +64,7 @@ def _normalize(item: dict[str, Any]) -> dict[str, Any] | None:
             "posted_date": posted_date,
             "raw_description": description,
         }
-    except (KeyError, TypeError) as e:
+    except (KeyError, TypeError, AttributeError, ValueError, OverflowError, OSError) as e:
         log.warning("getonboard: saltando job mal formado (%s)", e)
         return None
 
@@ -90,18 +90,19 @@ async def fetch(
                     f"{BASE}/categories/{category}/jobs",
                     params={
                         "page": page,
-                        "per_page": min(30, max_per_category - in_category),
+                        "per_page": min(30, max_per_category),
                         "expand[]": "company",
                     },
                     timeout=20,
                     follow_redirects=True,
                 )
                 r.raise_for_status()
-            except httpx.HTTPError as e:
+                payload = r.json()
+            except (httpx.HTTPError, ValueError) as e:
                 log.error("getonboard: error en category=%s page=%d: %s", category, page, e)
                 break
 
-            data = r.json()
+            data = payload if isinstance(payload, dict) else {}
             items = data.get("data", [])
             if not items:
                 break
@@ -118,7 +119,7 @@ async def fetch(
                 jobs.append(normalized)
                 in_category += 1
 
-            total_pages = (data.get("meta") or {}).get("total_pages", 1)
+            total_pages = (data.get("meta") or {}).get("total_pages") or 1
             if page >= total_pages:
                 break
             page += 1

@@ -24,7 +24,8 @@ def _required(name: str, lang: Lang) -> str:
 
 
 def _optional(name: str, default: str) -> str:
-    return os.environ.get(name, default)
+    # GitHub Actions pasa "" cuando la variable del repo no existe: cuenta como ausente.
+    return (os.environ.get(name) or "").strip() or default
 
 
 @dataclass(frozen=True)

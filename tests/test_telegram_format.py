@@ -40,7 +40,7 @@ def test_format_includes_all_fields_and_escapes_unsafe() -> None:
     assert "Python &lt;Engineer&gt;" in msg
     assert "Acme &amp; Co" in msg
     assert "Stack matches &amp; remote OK" in msg
-    # ...but the URL must stay raw inside href.
+    # ...and a plain URL comes out unchanged inside href.
     assert 'href="https://example.com/job/1"' in msg
     assert "<code>90/100</code>" in msg
     assert "top 1 fit(s)" in msg
@@ -82,3 +82,40 @@ def test_format_numbers_multiple_jobs() -> None:
     assert "1. Role 0" in msg
     assert "2. Role 1" in msg
     assert "3. Role 2" in msg
+
+
+def test_format_escapes_url_inside_href() -> None:
+    jobs: list[dict[str, Any]] = [
+        {
+            "title": "Role",
+            "company": "Co",
+            "location": "Remote",
+            "fit_score": 80,
+            "reason": "ok",
+            "source": "remoteok",
+            "url": 'https://example.com/j?a=1&b="x"<y>',
+        }
+    ]
+    msg = _format_message(jobs)
+    # A raw quote or angle bracket would break the tag and Telegram would reject
+    # the whole message.
+    assert 'href="https://example.com/j?a=1&amp;b=&quot;x&quot;&lt;y&gt;"' in msg
+
+
+def test_format_truncates_long_reason() -> None:
+    jobs: list[dict[str, Any]] = [
+        {
+            "title": "Role",
+            "company": "Co",
+            "location": "Remote",
+            "fit_score": 80,
+            "reason": "z" * 1000,
+            "source": "remoteok",
+            "url": "https://example.com/job/1",
+        }
+    ]
+    msg = _format_message(jobs)
+    # Reason is LLM-written and unbounded; it is capped at 300 chars so the
+    # message stays under Telegram's 4096-char limit.
+    assert "<i>" + "z" * 300 + "</i>" in msg
+

@@ -29,11 +29,11 @@ def _format_message(jobs: list[dict[str, Any]], lang: Lang = "en") -> str:
         title = _esc(job["title"][:100])
         company = _esc(job.get("company") or "?")
         location = _esc(job.get("location") or "?")
-        reason = _esc(job.get("reason") or "")
+        reason = _esc((job.get("reason") or "")[:300])
         score = job["fit_score"]
         source = _esc(job["source"])
-        # No escapamos URLs — Telegram HTML las acepta crudas dentro de href
-        url = job["url"]
+        # La URL viene de una API externa: se escapa (incl. comillas) para no romper el href.
+        url = html.escape(job["url"], quote=True)
         lines.append(
             f"<b>{i}. {title}</b>\n"
             f"  · {company} · {location}\n"

@@ -65,3 +65,17 @@ def test_load_raises_on_missing_required(
     monkeypatch.delenv(missing)
     with pytest.raises(RuntimeError, match=missing):
         config_mod.load()
+
+
+def test_load_falls_back_to_defaults_when_optionals_blank(
+    monkeypatch: pytest.MonkeyPatch, fake_env: None
+) -> None:
+    # GitHub Actions renders an unset `vars.X` as "", not as a missing variable.
+    monkeypatch.setenv("KEYWORDS", "")
+    monkeypatch.setenv("DIGEST_TOP_N", "")
+    monkeypatch.setenv("MIN_FIT_SCORE", "   ")
+    cfg = config_mod.load()
+    assert cfg.keywords == ("python", "ia", "remoto")
+    assert cfg.digest_top_n == 3
+    assert cfg.min_fit_score == 60
+

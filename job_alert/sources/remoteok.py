@@ -50,7 +50,7 @@ def _normalize(item: dict[str, Any]) -> dict[str, Any] | None:
             "posted_date": posted_date,
             "raw_description": description,
         }
-    except (KeyError, TypeError) as e:
+    except (KeyError, TypeError, AttributeError, ValueError, OverflowError, OSError) as e:
         log.warning("remoteok: saltando job mal formado (%s)", e)
         return None
 
@@ -69,11 +69,12 @@ async def fetch(
             headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
         )
         r.raise_for_status()
-    except httpx.HTTPError as e:
+        payload = r.json()
+    except (httpx.HTTPError, ValueError) as e:
         log.error("remoteok: error en feed: %s", e)
         return []
 
-    entries = r.json()
+    entries = payload if isinstance(payload, list) else []
     # La primera entrada es un "legal" / TOS, no un job — la saltamos.
     jobs_raw = [e for e in entries if isinstance(e, dict) and "id" in e]
 
