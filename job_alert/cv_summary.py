@@ -4,11 +4,11 @@ Mantenido corto a propósito (token budget). Fuente de verdad: CV/cv_english.tex
 """
 
 CV_SUMMARY = """\
-Candidato: Sebastián Postigo, egresado UCSP (Arequipa, Perú, 2025). Inglés B1.
+Candidato: Sebastián Postigo, egresado UCSP (Arequipa, Perú, 2025). Inglés C2 (EF SET 85/100).
 
 Experiencia:
-- Inbrasol Web Services (Nov 2025-Abr 2026, RxH): Desarrollador Odoo 19 (Python, XML, QWeb): módulos a medida
-  (cotizaciones, ítems en lote, precios, transporte), CPQ; XML de GRE Tipo 31 sin validar con SUNAT.
+- Inbrasol Web Services (Nov 2025-Abr 2026): Desarrollador Odoo 19 (Python, XML, QWeb): módulos a medida
+  (cotizaciones, ítems en lote, precios, transporte), CPQ.
 - Neo Plus Business (Feb-May 2025, practicante): Laravel 11, Vue 3, GitLab CI, JWT, MessagePack.
 
 Stack: Python, TypeScript, Odoo, Laravel, Next.js, Vue 3, FastAPI, PostgreSQL, Prisma, Groq/Vercel AI SDK, Docker, Git.
@@ -21,12 +21,11 @@ Preferencias firmes:
   Python/XML/QWeb, integraciones, migración de módulos entre versiones).
   Rol funcional = NO (consultor funcional, implementador, parametrización, key user,
   levantamiento de requerimientos, capacitación de usuarios). Esto es bloqueante.
-- Idioma: prefiere ofertas en español (España, LatAm, Perú). Inglés B1 — acepta
-  ofertas en inglés si el rol no exige fluidez, pero baja prioridad.
+- Idioma: español nativo e inglés C2; ofertas en español o en inglés valen igual.
 - Stack moderno preferido (Python, Odoo, full-stack JS, IA). Stack legacy (COBOL, ABAP) = no.
 
 Reglas de veredicto:
 - fit (70-100): junior/semi-senior remoto/LatAm, stack que ya conoce, idioma manejable.
-- stretch (40-69): pide 1-2 años más de experiencia, stack adyacente que puede aprender, o inglés más alto.
+- stretch (40-69): pide 1-2 años más de experiencia, stack adyacente que puede aprender.
 - skip (0-39): senior 5+ años, stack ajeno, presencial fuera de Arequipa, geo-bloqueado (US-only, EU-only), o no-técnico.
 """.strip()

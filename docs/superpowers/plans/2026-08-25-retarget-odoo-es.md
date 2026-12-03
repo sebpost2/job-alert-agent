@@ -13,7 +13,7 @@
 ## Requisitos (del usuario)
 
 1. **Solo Odoo técnico.** "nothing that involves configuring odoo just creating new modules or editing current ones" → descartar consultor funcional, implementador, analista funcional, key user, parametrización.
-2. **Preferencia por español.** Priorizar ofertas en español / geo España + LatAm. Inglés del candidato es B1 — no descartar EN, pero bajar prioridad.
+2. **Preferencia por español.** Priorizar ofertas en español / geo España + LatAm. El candidato tiene inglés C2; no descartar ofertas en inglés.
 3. **Remoto.** Requisito duro que ya existe en el CV_SUMMARY.
 4. **Bajo esfuerzo de mantenimiento.** No rediseñar el pipeline. Diff mínimo.
 
@@ -220,8 +220,7 @@ Preferencias firmes:
   Python/XML/QWeb, integraciones, migración de módulos entre versiones).
   Rol funcional = NO (consultor funcional, implementador, parametrización, key user,
   levantamiento de requerimientos, capacitación de usuarios). Esto es bloqueante.
-- Idioma: prefiere ofertas en español (España, LatAm, Perú). Inglés B1 — acepta
-  ofertas en inglés si el rol no exige fluidez, pero baja prioridad.
+- Idioma: prefiere ofertas en español (España, LatAm, Perú). Inglés C2; ofertas en español o en inglés valen igual.
 - Stack moderno preferido (Python, Odoo, full-stack JS, IA). Stack legacy (COBOL, ABAP) = no.
 ```
 
