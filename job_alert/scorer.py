@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, cast
 
-from groq import AsyncGroq
+from groq import AsyncGroq, RateLimitError
 from groq.types.chat import ChatCompletionMessageParam
 
 from .config import Config
@@ -161,9 +161,13 @@ async def score_batch(
     El free tier de Groq limita TPM; cada call usa ~1000 tokens
     → 1 call cada ~10s nos da ~6 calls/min sostenido sin tocar el límite.
 
+    Ante el primer 429 (cuota diaria agotada) corta el batch: los jobs restantes
+    no aparecen en el resultado y quedan sin scorear hasta la próxima corrida.
+
     Returns lista de (job_id, result_o_excepcion) en el orden de entrada.
     """
-    client = AsyncGroq(api_key=config.groq_api_key, max_retries=5)
+    # Pocos reintentos: un 429 de cuota diaria no se arregla esperando.
+    client = AsyncGroq(api_key=config.groq_api_key, max_retries=2)
     out: list[tuple[int, ScoreResult | Exception]] = []
     llm_call_index = 0
 
@@ -205,6 +209,12 @@ async def score_batch(
                     result.fit_score,
                     job["title"][:50],
                 )
+            except RateLimitError:
+                log.warning(
+                    "Groq rate limit reached; %d jobs left unscored until next run",
+                    len(jobs) - i,
+                )
+                break
             except Exception as e:
                 log.exception(
                     "scorer: error en job id=%s url=%s", job.get("id"), job.get("url")

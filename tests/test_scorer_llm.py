@@ -4,6 +4,7 @@ The hard-skip regex is covered in `test_scorer_pure.py`. Here we make sure:
 - the LLM path parses a valid JSON response into a ScoreResult
 - score_batch never calls the LLM for titles that hit the cheap pre-filter
 - score_batch captures per-job exceptions instead of failing the whole batch
+- score_batch stops at the first Groq rate limit and keeps earlier results
 - the inter-call throttle is actually awaited between LLM calls
 """
 
@@ -13,7 +14,9 @@ import json
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
+import httpx
 import pytest
+from groq import RateLimitError
 
 from job_alert import scorer
 from job_alert.config import Config
@@ -152,4 +155,42 @@ async def test_score_batch_captures_individual_failures(
     assert isinstance(results[0][1], ScoreResult)
     assert isinstance(results[1][1], RuntimeError)
     # And the client was closed even though one call raised.
+    client.close.assert_awaited_once()
+
+
+async def test_score_batch_stops_at_first_rate_limit(
+    config: Config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A 429 ends the batch: later jobs never reach Groq and stay unscored."""
+    rate_limited = RateLimitError(
+        "rate limit",
+        response=httpx.Response(
+            429, request=httpx.Request("POST", "https://api.groq.com")
+        ),
+        body=None,
+    )
+    client = AsyncMock()
+    client.chat.completions.create = AsyncMock(
+        side_effect=[
+            _groq_response({"fit_score": 90, "verdict": "fit", "reason": "ok"}),
+            rate_limited,
+        ]
+    )
+    client.close = AsyncMock()
+    monkeypatch.setattr(scorer, "AsyncGroq", lambda **kw: client)
+    monkeypatch.setattr("job_alert.scorer.asyncio.sleep", AsyncMock())
+
+    jobs = [
+        {"id": 1, "title": "Python Engineer", "source": "getonboard"},
+        {"id": 2, "title": "Backend Engineer", "source": "remoteok"},
+        {"id": 3, "title": "Data Engineer", "source": "remoteok"},
+    ]
+    results = await scorer.score_batch(config, jobs, min_interval_sec=0)
+
+    # Only the job scored before the 429 comes back; jobs 2 and 3 are left out,
+    # so cmd_score saves nothing for them and fetch_unscored picks them up again.
+    assert results == [
+        (1, ScoreResult(fit_score=90, verdict="fit", reason="ok"))
+    ]
+    assert client.chat.completions.create.await_count == 2
     client.close.assert_awaited_once()
