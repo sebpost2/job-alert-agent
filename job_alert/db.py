@@ -150,6 +150,19 @@ async def stats(conn: asyncpg.Connection) -> dict[str, Any]:
     return dict(row) if row else {}
 
 
+async def source_counts(conn: asyncpg.Connection) -> list[asyncpg.Record]:
+    """Per source: how many jobs and when the first one was stored."""
+    rows = await conn.fetch(
+        """
+        SELECT source, COUNT(*) AS jobs, MIN(created_at) AS first_seen
+        FROM jobs
+        GROUP BY source
+        ORDER BY source
+        """
+    )
+    return cast(list[asyncpg.Record], rows)
+
+
 def _parse_date(value: str | date | None) -> date | None:
     if value is None or isinstance(value, date):
         return value if not isinstance(value, datetime) else value.date()

@@ -147,6 +147,18 @@ async def test_stats_returns_empty_when_no_row() -> None:
     assert result == {}
 
 
+async def test_source_counts_groups_by_source() -> None:
+    conn = _conn()
+    conn.fetch.return_value = [{"source": "remoteok", "jobs": 3, "first_seen": None}]
+
+    rows = await db.source_counts(conn)
+
+    assert rows == [{"source": "remoteok", "jobs": 3, "first_seen": None}]
+    sql = conn.fetch.call_args.args[0]
+    assert "GROUP BY source" in sql
+    assert "MIN(created_at) AS first_seen" in sql
+
+
 @pytest.mark.parametrize(
     "value, expected",
     [

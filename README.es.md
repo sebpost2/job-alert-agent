@@ -7,6 +7,8 @@
 [![ci](https://github.com/sebpost2/job-alert-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/sebpost2/job-alert-agent/actions/workflows/ci.yml)
 [![scrape + score](https://github.com/sebpost2/job-alert-agent/actions/workflows/pipeline.yml/badge.svg)](https://github.com/sebpost2/job-alert-agent/actions/workflows/pipeline.yml)
 [![daily digest](https://github.com/sebpost2/job-alert-agent/actions/workflows/digest.yml/badge.svg)](https://github.com/sebpost2/job-alert-agent/actions/workflows/digest.yml)
+[![ofertas leídas](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsebpost2%2Fjob-alert-agent%2Fstats%2Fstats.json&query=%24.jobs&label=ofertas%20le%C3%ADdas&color=blue)](https://github.com/sebpost2/job-alert-agent/blob/stats/stats.json)
+[![corridas](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsebpost2%2Fjob-alert-agent%2Fstats%2Fstats.json&query=%24.runs&label=corridas&color=blue)](https://github.com/sebpost2/job-alert-agent/blob/stats/stats.json)
 
 Agente que cada 12 horas scrapea ofertas laborales de [getonboard](https://www.getonbrd.com) y [RemoteOK](https://remoteok.com), las califica contra mi CV usando un LLM, archiva los relevantes en una database de Notion y manda un digest diario a Telegram con los mejores fits del día.
 
@@ -22,6 +24,8 @@ Autor: [sebpost2](https://github.com/sebpost2)
 > Cada job que el agente clasificó como `fit` o `stretch` aparece ahí con score, razón, fuente y link a la oferta. Los `skip` se quedan en Postgres por si hay que auditar.
 >
 > 🔁 **Cómo verificar que funciona**: los badges arriba muestran el estado de los crons en verde. La pestaña [Actions](../../actions) del repo deja el log público de cada ejecución — scrape, score, sync y digest.
+> 
+> 📈 **Contadores en vivo**: después de cada corrida el pipeline publica [`stats.json`](https://github.com/sebpost2/job-alert-agent/blob/stats/stats.json) en la rama `stats`: ofertas leídas, veredictos, avisos enviados y número de corrida. Solo conteos, sin datos de las ofertas. Los dos badges azules de arriba lo leen.
 >
 > 📲 **Telegram**: el digest diario manda el top N fits (default 3) y marca cada uno como notificado para no spamear con repetidos.
 
@@ -38,7 +42,7 @@ Autor: [sebpost2](https://github.com/sebpost2)
 - **Throttle inteligente del rate limit**: respeta los 6000 TPM del free tier de Groq con un intervalo mínimo entre llamadas, manteniendo el sistema en cuota sin caer.
 - **CV-aware**: el system prompt incluye un resumen estructurado del candidato (stack, seniority, geo, idioma) — el LLM no califica "es un buen rol" en abstracto, califica "encaja con ESTE candidato".
 - **Dos comandos, una arquitectura**: `python -m job_alert scrape` + `score` (cada 12h) y `digest` (diario 8am Lima). Componibles, testeables individualmente.
-- **Probado a fondo**: [211 tests unitarios + integración](./tests) con [`pytest`](./pyproject.toml), **97% de cobertura (líneas+ramas)** con gate al 90% en CI, 100% tipado bajo [`mypy --strict`](./pyproject.toml), validado en cada push por [GitHub Actions CI](./.github/workflows/ci.yml). El suite corre en ~4s sin red ni DB.
+- **Probado a fondo**: [226 tests unitarios + integración](./tests) con [`pytest`](./pyproject.toml), **98% de cobertura (líneas+ramas)** con gate al 90% en CI, 100% tipado bajo [`mypy --strict`](./pyproject.toml), validado en cada push por [GitHub Actions CI](./.github/workflows/ci.yml). El suite corre en ~4s sin red ni DB.
 - **Analytics + data quality offline**: `analytics-export` snapshotea la tabla `jobs` a Parquet, DuckDB hace queries sobre el archivo en place (fit rate por fuente, distribución de scores, top companies), y un schema pydantic detecta filas que violan invariantes del dominio — todo bajo el mismo gate de mypy strict + coverage.
 - **Stack 100% free permanente**: GitHub Actions cron + Neon Postgres + Groq LLM + Notion API + Telegram bot. Cero costo, cero trial.
 
@@ -130,13 +134,13 @@ Decisión de diseño: pydantic + DuckDB + Parquet en vez de Great Expectations. 
 
 [![ci](https://github.com/sebpost2/job-alert-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/sebpost2/job-alert-agent/actions/workflows/ci.yml)
 
-Todo el paquete está cubierto por **211 tests de [`pytest`](./tests)** con **97% de cobertura ([líneas+ramas](./pyproject.toml))** — el gate en CI rompe el build si baja del 90% — y type-checked bajo **[`mypy --strict`](./pyproject.toml)**. El [workflow de CI](./.github/workflows/ci.yml) corre los tres en cada push y PR — haz click en el badge para ver el último run (el log imprime `Required test coverage of 90% reached. Total coverage: 97.xx%`).
+Todo el paquete está cubierto por **226 tests de [`pytest`](./tests)** con **98% de cobertura ([líneas+ramas](./pyproject.toml))** — el gate en CI rompe el build si baja del 90% — y type-checked bajo **[`mypy --strict`](./pyproject.toml)**. El [workflow de CI](./.github/workflows/ci.yml) corre los tres en cada push y PR — haz click en el badge para ver el último run (el log imprime `Required test coverage of 90% reached. Total coverage: 97.xx%`).
 
 ```bash
 pip install -r requirements-dev.txt
 
 python -m mypy        # type checking estricto, cero errores requeridos
-python -m pytest      # 211 tests + reporte de coverage, ~4 segundos
+python -m pytest      # 226 tests + reporte de coverage, ~4 segundos
 ```
 
 Layout (cada archivo bajo [`tests/`](./tests) es navegable en GitHub):

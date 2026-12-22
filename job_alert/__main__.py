@@ -207,7 +207,37 @@ async def cmd_analytics_report() -> int:
     return 0
 
 
+async def cmd_stats() -> int:
+    """Write public/stats.json: counts only, published by the pipeline workflow."""
+    import json
+    import os
+    from datetime import datetime, timezone
+
+    from . import config as config_mod
+    from . import db
+    from . import public_stats
+
+    cfg = config_mod.load()
+    async with db.connection(cfg) as conn:
+        totals = await db.stats(conn)
+        sources = [dict(r) for r in await db.source_counts(conn)]
+
+    run_number = os.environ.get("GITHUB_RUN_NUMBER")
+    doc = public_stats.build(
+        totals,
+        sources,
+        runs=int(run_number) if run_number else None,
+        now=datetime.now(timezone.utc),
+    )
+    out = Path("public")
+    out.mkdir(exist_ok=True)
+    (out / "stats.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    log.info("stats: %s", doc)
+    return 0
+
+
 COMMANDS = {
+    "stats": cmd_stats,
     "scrape": cmd_scrape,
     "score": cmd_score,
     "digest": cmd_digest,

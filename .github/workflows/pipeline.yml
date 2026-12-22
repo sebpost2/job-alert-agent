@@ -14,6 +14,8 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write # the last step pushes stats.json to the `stats` branch
     steps:
       - uses: actions/checkout@v6
 
@@ -50,3 +52,26 @@ jobs:
           KEYWORDS: ${{ vars.KEYWORDS }}
           PYTHONIOENCODING: utf-8
         run: python -m job_alert score
+
+      # Counts only (jobs read, verdicts, alerts sent). The portfolio and the README badges read it.
+      - name: Build public stats
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DB_ID: ${{ secrets.NOTION_DB_ID }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONIOENCODING: utf-8
+        run: python -m job_alert stats
+
+      # One commit, replaced on every run: the `stats` branch never grows and `main` stays clean.
+      - name: Publish stats.json to the stats branch
+        working-directory: public
+        run: |
+          git init -q -b stats
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stats.json
+          git commit -q -m "stats: run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" stats
