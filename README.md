@@ -21,7 +21,7 @@ Author: [sebpost2](https://github.com/sebpost2)
 ## The agent running
 
 > 📋 **Live dashboard (public Notion)** → **[bevel-rose-8cb.notion.site/Job-Alerts](https://bevel-rose-8cb.notion.site/Job-Alerts-3674d098c1e7807aafe0cf6a3507e526)**
-> Every job the agent classified as `fit` or `stretch` shows up there with score, reason, source and link to the offer. The `skip` ones stay in Postgres for auditing.
+> Every job the agent classified as `fit` or `stretch` shows up there with score, verdict, source and link to the offer. The reason goes only to Postgres and the Telegram digest, and the `skip` ones stay in Postgres for auditing.
 >
 > 🔁 **How to verify it works**: the badges above show the cron status in green. The repo's [Actions](../../actions) tab keeps the public log of every run — scrape, score, sync and digest.
 > 
@@ -109,7 +109,7 @@ python -m job_alert analytics-report    # DuckDB queries: fit rate, distribution
 - **`quality.py`** reads the Parquet and validates each row through `JobRow`, returning a `QualityReport(total, valid, invalid, errors)` for inspection.
 - **`analyze.py`** runs DuckDB SQL on the Parquet in place (`read_parquet(path)` — no ETL, no staging) and renders a markdown report.
 
-Sample `analytics-report` output (real fixture data):
+Sample `analytics-report` output (illustrative numbers):
 
 ```
 # Analytics — jobs_20260523.parquet (1247 rows)
@@ -182,7 +182,7 @@ Design choices:
 - **Explicit throttle (8s between calls)**: the Groq SDK retries on 429 but with high concurrency every retry hits TPM again. Better to control pacing client-side and never touch the limit.
 - **Direct Notion API (`httpx`) over `notion-client`**: the official SDK v3.x removed `databases.query()` and pushes migrating to `data_sources.query()` (in flux). Talking to the stable HTTP endpoint is simpler and more stable.
 - **Telegram with `parse_mode=HTML`**: `MarkdownV2` requires escaping EVERY special character, even inside URLs. HTML only needs `< > &`. For messages full of punctuation, HTML is far less painful.
-- **CV compressed to ~200 tokens**: the full LaTeX CV costs ~2000 tokens per call. The dense version (`cv_summary.py`) brings that down to ~400 without losing what matters to evaluate fit: stack, seniority, geo, preferences.
+- **Compressed CV**: the full LaTeX CV costs ~2000 tokens per call. The dense version (`cv_summary.py`) brings that down to a few hundred without losing what matters to evaluate fit: stack, seniority, geo, preferences.
 - **`truststore` for TLS**: a no-op in CI; on local Windows with antivirus that intercepts TLS (Avast, Kaspersky), it avoids the endless `CERTIFICATE_VERIFY_FAILED` drama.
 - **Neon DB shared with other projects**: instead of spinning up another Neon project, I added the `jobs` table to the same instance my receipt projects use. Different domains, shared infra — common in production.
 
