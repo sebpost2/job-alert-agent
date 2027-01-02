@@ -1,0 +1,15 @@
+{
+  "generated_at": "2027-01-02T11:04:56Z",
+  "since": "2026-05-21",
+  "jobs": 6184,
+  "scored": 6184,
+  "fit": 60,
+  "stretch": 148,
+  "skip": 5976,
+  "notified": 59,
+  "by_source": {
+    "getonboard": 1626,
+    "remoteok": 4558
+  },
+  "runs": 442
+}
